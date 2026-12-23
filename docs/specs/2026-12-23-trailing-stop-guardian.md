@@ -15,3 +15,9 @@ All twelve markets expose price, rules and candles. Stops obey venue precision, 
 ## Test plan
 
 Exercise SDK-shaped mocks, ATR and ratchet sequences, crash and contention cases, live gates and ownership, and CLI subprocesses with TCP blocked. Run typecheck, build, offline tests and package verification. Supply a separate opt-in public smoke script for the twelve markets.
+
+## Execution details
+
+Count placement intents, including the initial stop, against the update budget. Check the original deadline again after a quote, before cancellation and before placement. Recheck both order identities at cancellation dispatch. Keep partially executed orders visible for explicit cancellation. Recover dead writer and recovery locks through the same single-host PID protocol. An ambiguous placement requires venue reconciliation before a new run.
+
+Encode logical client IDs for constrained venue fields. Keep SDK clients credential-free for snapshots. Limit Hyperliquid exchange transport to order and cancel actions. Verify Gate’s decimal-size header and Global’s candle GET through the installed SDK transports with synthetic responses.

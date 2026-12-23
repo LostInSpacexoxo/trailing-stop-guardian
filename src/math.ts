@@ -1,5 +1,5 @@
 import { Decimal as BaseDecimal } from 'decimal.js';
-import { check, exchanges, integer, minutes } from './types.js';
+import { check, exchanges, integer, minutes, validSymbol } from './types.js';
 import type { Candle, Config, Rules, Snapshot, TrailState } from './types.js';
 
 export const D = BaseDecimal.clone({ precision: 64 });
@@ -23,7 +23,7 @@ export function normalize(c: Config) {
       ['long', 'short'].includes(c.side),
     'Invalid exchange, market or side',
   );
-  check(typeof c.symbol === 'string' && /^[A-Za-z0-9@._:/-]{1,80}$/.test(c.symbol), 'Invalid symbol');
+  check(validSymbol(c.symbol), 'Invalid symbol');
   check((c.trailPct != null) !== (c.trailAtr != null), 'Select exactly one trail mode');
   const required = (v: string) => decimal(v).toFixed();
   const optional = (v?: string, positive = true) => (v == null ? undefined : decimal(v, positive).toFixed());
@@ -121,7 +121,9 @@ export function computeTrailingStop(config: Config, s: Snapshot, state: TrailSta
   const shifted = (base: BaseDecimal, fraction: BaseDecimal) =>
     base.mul(long ? fraction.plus(1) : new D(1).minus(fraction));
   const reached = (level: BaseDecimal) => (long ? watermark.gte(level) : watermark.lte(level));
-  const active = reached(shifted(entry, new D(c.activationPct ?? 0).div(100)));
+  const activationLevel = shifted(entry, new D(c.activationPct ?? 0).div(100));
+  const active =
+    c.activationPct === undefined || (long ? watermark.gt(activationLevel) : watermark.lt(activationLevel));
   const trigger =
     c.breakevenTriggerPct == null ? undefined : shifted(entry, new D(c.breakevenTriggerPct).div(100));
   const armed = !!state.breakevenArmed || (!!trigger && reached(trigger));

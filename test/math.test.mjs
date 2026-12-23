@@ -110,3 +110,8 @@ test('rejects invalid numbers and ambiguous configuration', () => {
   ])
     assert.throws(() => computeTrailingStop({ ...config, ...settings }, snap('100')));
 });
+test('a configured activation threshold must be exceeded', () => {
+  const c = { ...config, activationPct: '5' };
+  assert.equal(computeTrailingStop(c, snap('105')).trailingActive, false);
+  assert.equal(computeTrailingStop(c, snap('105.01')).trailingActive, true);
+});

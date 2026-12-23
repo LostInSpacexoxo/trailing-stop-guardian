@@ -239,3 +239,16 @@ test('failed cancellation stops a resumed run from rearming', async (t) => {
   assert.equal(after.updates, 1);
   assert.equal(orders.size, 0);
 });
+test('a late quote cannot dispatch a live order beyond the deadline', async (t) => {
+  const { opts, calls } = await setup(t);
+  const snapshot = opts.adapter.snapshot;
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  opts.adapter.snapshot = async () => {
+    now += 2000;
+    return snapshot();
+  };
+  const s = await watchTrailingStop({ ...c, maxDurationSec: 1 }, { ...opts, live: true, confirm: true });
+  assert.equal(s.summary, 'max-duration');
+  assert.deepEqual(calls, ['authorize']);
+});

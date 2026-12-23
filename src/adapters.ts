@@ -12,7 +12,7 @@ import { krakenSpot, krakenPerp } from './venues/kraken.js';
 import { hyperliquid } from './venues/hyperliquid.js';
 import { htxSpot, htxPerp } from './venues/htx.js';
 import { range, type Venue } from './venues/common.js';
-import { check, exchanges, GuardianError, integer, minutes } from './types.js';
+import { check, exchanges, GuardianError, integer, minutes, validSymbol } from './types.js';
 import type { Adapter, Adapters, CandleQuery, Exchange, Instrument, Market, Snapshot } from './types.js';
 
 type Clients = {
@@ -118,9 +118,7 @@ export function createAdapters(options: AdapterOptions = {}): Adapters {
     const cache = new Map<string, Venue>();
     function get(i: Instrument, priv: boolean) {
       check(
-        i.exchange === exchange &&
-          ['spot', 'perp'].includes(i.market) &&
-          /^[A-Za-z0-9@._:/-]{1,80}$/.test(i.symbol),
+        i.exchange === exchange && ['spot', 'perp'].includes(i.market) && validSymbol(i.symbol),
         'Invalid instrument',
       );
       const key = i.market + priv;
@@ -153,7 +151,20 @@ export function createAdapters(options: AdapterOptions = {}): Adapters {
         }),
       place: (i, o) => safe('stop placement', () => get(i, true).place(i.symbol, o)),
       status: (i, o) => safe('stop lookup', () => get(i, true).status(i.symbol, o)),
-      cancel: (i, o) => safe('stop cancellation', () => get(i, true).cancel(i.symbol, o)),
+      cancel: (i, o, limits) =>
+        safe('stop cancellation', async () => {
+          const venue = get(i, true);
+          const state = await venue.status(i.symbol, o);
+          check(
+            state === 'open' || (limits?.allowWorking && state === 'working'),
+            'Order changed before cancellation',
+          );
+          check(
+            limits?.deadline === undefined || Date.now() < limits.deadline,
+            'Run deadline reached before cancellation',
+          );
+          await venue.cancel(i.symbol, o);
+        }),
     };
   }
   return Object.fromEntries(exchanges.map((e) => [e, make(e)])) as Adapters;

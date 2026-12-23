@@ -45,9 +45,10 @@ async function status(s: RunState, a: Adapter) {
   return s.live ? a.status(s.config, s.active) : 'open';
 }
 type Append = Parameters<Parameters<GuardianJournal['transaction']>[1]>[1];
-async function cancelActive(s: RunState, a: Adapter, append: Append) {
+async function cancelActive(s: RunState, a: Adapter, append: Append, deadline?: number) {
   const ref = s.active!;
-  if (s.live) await a.cancel(s.config, ref);
+  if (s.live)
+    await a.cancel(s.config, ref, { deadline, allowWorking: s.haltRequested || s.cancelling === 'cancel' });
   await append({ type: 'cancel-receipt', order: ref });
 }
 async function inspectActive(s: RunState, a: Adapter, append: Append) {
@@ -104,7 +105,7 @@ export async function watchTrailingStop(config: Config, options: WatchOptions = 
             if (s.active) {
               if (!s.cancelling) await append({ type: 'cancel-intent', reason: 'cancel', order: s.active });
               if (Date.now() >= deadline) return finish('max-duration');
-              await cancelActive(s, adapter, append);
+              await cancelActive(s, adapter, append, deadline);
             }
             if (!s.ended) await append({ type: 'terminal', reason: 'cancelled' });
             return finish('cancelled');
@@ -159,7 +160,7 @@ export async function watchTrailingStop(config: Config, options: WatchOptions = 
                   nextStop: order.stop,
                 });
               if (Date.now() >= deadline) return finish('max-duration');
-              await cancelActive(s, adapter, append);
+              await cancelActive(s, adapter, append, deadline);
             }
             if (Date.now() >= deadline) return finish('max-duration');
             await append({ type: 'place-intent', order });

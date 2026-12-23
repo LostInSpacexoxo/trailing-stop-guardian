@@ -25,6 +25,8 @@ function lifecycle(exchange, market, symbol, client, verify) {
     assert.equal(await a.place(i, order), ref.id);
     assert.equal(await a.status(i, ref), 'open');
     await assert.rejects(a.status(i, { ...ref, clientId: 'someone-else' }), /identity/);
+    await assert.rejects(a.cancel(i, { ...ref, clientId: 'someone-else' }), /identity/);
+    await assert.rejects(a.cancel(i, ref, { deadline: 0 }), /deadline/);
     await a.cancel(i, ref);
   });
 }

@@ -87,7 +87,7 @@ export function gatePerp(c: RestClient): Venue {
         ...prices(t.mark_price ?? t.last, t.highest_bid, t.lowest_ask),
         rules: rules(
           r.order_price_round,
-          r.enable_decimal ? r.order_size_min : 1,
+          r.enable_decimal && r.order_size_min ? r.order_size_min : 1,
           r.quanto_multiplier,
           r.order_size_min,
         ),

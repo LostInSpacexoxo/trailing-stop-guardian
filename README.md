@@ -112,7 +112,7 @@ node dist/cli.js plan --exchange kraken --market perp --symbol PF_XBTUSD \
 | `--allow-exchanges` / `--allow-symbols` | All supported | Comma-separated, exact-match allowlists. |
 | `--client-id-prefix` | `tsg-` | 1–8 letters, digits or hyphens. The journal stores this logical prefix and a unique suffix. Gate, Coinbase and HTX spot add venue or SDK tags. Hyperliquid encodes the logical ID as a 128-bit cloid. |
 
-A bounded watch leaves its last stop in place. A live replacement records its intent, cancels the journaled order, records the receipt, then submits the new stop. The position can be unprotected between those calls. Perpetual orders use the venue’s reduce-only flag. The guardian checks exchange and client order identities before cancellation. A changed identity or unrecognized order state interrupts execution.
+A bounded watch leaves its last stop in place. A live replacement records its intent, cancels the journaled order, records the receipt, then submits the new stop. The position can be unprotected between those calls. Perpetual orders use the venue’s reduce-only flag. Gate spot receives the prefixed ID in the trigger’s `put.text` field. The adapter requires the same value on lookup, including on venues that normalize order tags. The guardian checks exchange and client order identities before cancellation. A changed identity or unrecognized order state interrupts execution.
 
 Use a journal on a local filesystem with hard-link support. Its default path is `./trailing-stop-journal.jsonl`. A single-host PID lock serializes each observation and order transaction across processes. Journal records are synced to disk before dispatch and after acknowledgement. A subsequent writer discards a torn final line. Complete malformed records interrupt replay.
 
@@ -156,4 +156,4 @@ npm test
 npm run verify:package
 ```
 
-The offline suite blocks TCP, exercises twelve SDK-shaped market and order lifecycles, and runs CLI subprocesses. Package verification installs both a tarball and the current Git commit in temporary consumer directories. To opt in to twelve real public market-data calls with candle and rule checks, run `npm run test:live`. The smoke script supplies an empty credential environment and only calls snapshot methods.
+The offline suite blocks TCP, exercises twelve SDK-shaped market and order lifecycles, and runs CLI subprocesses. Package verification installs both a tarball and the current Git commit in temporary consumer directories. To opt in to a real public market-data check across twelve markets with candle and rule checks, run `npm run test:live`. The smoke script supplies an empty credential environment and only calls snapshot methods.

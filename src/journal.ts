@@ -155,22 +155,29 @@ function dead(o: Owner) {
     return errno(e, 'ESRCH');
   }
 }
-async function recover(path: string, owner: Owner) {
-  // Serialize reapers for this particular dead owner. Another writer can
-  // acquire the main lock immediately after unlink without being reaped.
-  const claim = path + '.reap-' + owner.nonce;
-  let handle;
-  try {
-    handle = await open(claim, 'wx', 0o600);
-  } catch (e) {
-    if (errno(e, 'EEXIST')) return;
-    throw e;
-  }
-  try {
-    if ((await readOwner(path))?.nonce === owner.nonce) await unlink(path);
-  } finally {
-    await handle.close();
-    await unlink(claim);
+async function takeLock(path: string, staged: string, until: number): Promise<void> {
+  for (;;) {
+    try {
+      await link(staged, path);
+      return;
+    } catch (e) {
+      if (!errno(e, 'EEXIST')) throw e;
+    }
+    check(Date.now() < until, 'Journal is locked');
+    const prior = await readOwner(path);
+    if (!prior || !dead(prior)) {
+      await delay(20);
+      continue;
+    }
+    // Only the owner of the recovery lock may remove this particular stale
+    // inode. Recovery locks use the same PID protocol if a reaper also dies.
+    const claim = path + '.reap-' + prior.nonce;
+    await takeLock(claim, staged, until);
+    try {
+      if ((await readOwner(path))?.nonce === prior.nonce) await unlink(path);
+    } finally {
+      await unlink(claim);
+    }
   }
 }
 async function acquire(path: string) {
@@ -178,25 +185,14 @@ async function acquire(path: string) {
   const staged = path + '.' + owner.nonce;
   const seed = await open(staged, 'wx', 0o600);
   try {
-    await seed.writeFile(JSON.stringify(owner));
-  } finally {
-    await seed.close();
-  }
-  try {
-    const until = Date.now() + 5000;
-    for (;;) {
-      // Publish a fully initialized exclusive lock, even if killed mid-write.
-      try {
-        await link(staged, path);
-        return;
-      } catch (e) {
-        if (!errno(e, 'EEXIST')) throw e;
-      }
-      const prior = await readOwner(path);
-      if (prior && dead(prior)) await recover(path, prior);
-      else await delay(20);
-      check(Date.now() < until, 'Journal is locked');
+    try {
+      await seed.writeFile(JSON.stringify(owner));
+      await seed.sync();
+    } finally {
+      await seed.close();
     }
+    // Publish fully initialized ownership using an exclusive hard link.
+    await takeLock(path, staged, Date.now() + 5000);
   } finally {
     await unlink(staged);
   }

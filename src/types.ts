@@ -53,7 +53,11 @@ export interface Adapter {
   authorize(instrument: Instrument): void;
   place(instrument: Instrument, order: OrderRequest): Promise<string>;
   status(instrument: Instrument, order: OrderRef): Promise<OrderState>;
-  cancel(instrument: Instrument, order: OrderRef): Promise<void>;
+  cancel(
+    instrument: Instrument,
+    order: OrderRef,
+    options?: { deadline?: number; allowWorking?: boolean },
+  ): Promise<void>;
 }
 export type Adapters = Record<Exchange, Adapter>;
 export interface Config extends Instrument {
@@ -93,4 +97,12 @@ export function check(value: unknown, message: string): asserts value {
 export function integer(value: number, min: number, max = Number.MAX_SAFE_INTEGER) {
   check(Number.isSafeInteger(value) && value >= min && value <= max, 'Integer option out of bounds');
   return value;
+}
+
+export function validSymbol(symbol: unknown): symbol is string {
+  return (
+    typeof symbol === 'string' &&
+    symbol.length <= 80 &&
+    /^[A-Za-z0-9@][A-Za-z0-9_.:-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.:-]*)?$/.test(symbol)
+  );
 }

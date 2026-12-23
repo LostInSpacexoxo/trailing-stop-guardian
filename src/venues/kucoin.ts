@@ -1,4 +1,5 @@
 import type { SpotClient, FuturesClient } from 'kucoin-api';
+import { decimal } from '../math.js';
 import { check, minutes } from '../types.js';
 import {
   accepted,
@@ -112,8 +113,8 @@ export function kucoinPerp(c: FuturesClient): Venue {
       const r = (await c.getOrderByOrderId({ orderId: ref.id })).data;
       owned(ref, r.id, r.clientOid);
       check(r.symbol === symbol, 'Order market mismatch');
-      if (r.isActive) return r.stopTriggered || Number(r.dealSize) > 0 ? 'working' : 'open';
-      if (r.cancelExist && !Number(r.dealSize)) return 'cancelled';
+      if (r.isActive) return r.stopTriggered || decimal(r.dealSize ?? 0, false).gt(0) ? 'working' : 'open';
+      if (r.cancelExist && decimal(r.dealSize ?? 0, false).isZero()) return 'cancelled';
       return classify(r.status, [], [], ['done']);
     },
     async cancel(_, ref) {
