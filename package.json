@@ -5,10 +5,25 @@
   "type": "module",
   "license": "MIT",
   "repository": "github:LostInSpacexoxo/trailing-stop-guardian",
-  "engines": {"node": ">=20"},
-  "exports": {".": {"types": "./dist/index.d.ts", "import": "./dist/index.js"}, "./fixtures/market.json": "./fixtures/market.json"},
-  "bin": {"trailing-stop-guardian": "dist/cli.js"},
-  "files": ["dist", "fixtures", "LICENSE", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fixtures/market.json": "./fixtures/market.json"
+  },
+  "bin": {
+    "trailing-stop-guardian": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "fixtures",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
@@ -26,5 +41,8 @@
     "gateio-api": "1.8.0",
     "kucoin-api": "2.8.0"
   },
-  "devDependencies": {"@types/node": "20.19.17", "typescript": "5.9.3"}
+  "devDependencies": {
+    "@types/node": "20.19.17",
+    "typescript": "5.9.3"
+  }
 }
