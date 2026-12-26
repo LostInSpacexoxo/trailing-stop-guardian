@@ -1,8 +1,25 @@
 # trailing-stop-guardian
 
-## Install from GitHub
+## Install
 
-Use Node.js 20 or newer. To run the CLI from a checkout:
+Use Node.js 20 or newer.
+
+### From npm
+
+```sh
+npm install trailing-stop-guardian
+npx trailing-stop-guardian --help
+```
+
+Or run directly without installing:
+
+```sh
+npx trailing-stop-guardian --help
+```
+
+### From GitHub
+
+To run the CLI from a checkout:
 
 ```sh
 git clone https://github.com/LostInSpacexoxo/trailing-stop-guardian.git
@@ -11,7 +28,7 @@ npm install
 node dist/cli.js --help
 ```
 
-To install the library and CLI in another project:
+To install the library and CLI from GitHub in another project:
 
 ```sh
 npm install git+https://github.com/LostInSpacexoxo/trailing-stop-guardian.git
